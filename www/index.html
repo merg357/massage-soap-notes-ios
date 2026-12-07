@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Massage SOAP Notes</title>
+<style>
+/* Mergify Design Standard v1 tokens (inlined from kit/web/tokens.css) */
+:root{
+  --bg:#0b1017; --surface:#111927; --surface-1:#16202f; --surface-2:#1b2839; --surface-3:#22334a;
+  --on-surface:#e6eef7; --on-variant:#9db0c5; --outline:#2c3e55;
+  --primary:#2dd4bf; --primary-ink:#062a26; --primary-dim:rgba(45,212,191,.14);
+  --accent-grad:linear-gradient(135deg,#14b8a6,#2dd4bf 55%,#67e8f9);
+  --success:#34d399; --warning:#fbbf24;
+  --danger:#f87171; --danger-dim:rgba(248,113,113,.13); --danger-solid:#d13438; --danger-solid-ink:#ffffff;
+  --scrim:rgba(3,7,12,.62);
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px;
+  --page-pad:var(--sp-4); --tap-min:44px;
+  --r-xs:4px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-2xl:28px; --r-full:999px;
+  --el-1:0 1px 2px rgba(0,0,0,.35),0 1px 6px rgba(0,0,0,.22);
+  --el-2:0 4px 10px rgba(0,0,0,.38),0 2px 4px rgba(0,0,0,.25);
+  --el-3:0 10px 28px rgba(0,0,0,.5),0 4px 8px rgba(0,0,0,.3);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --fs-display:28px; --lh-display:34px; --fs-title:20px; --lh-title:26px;
+  --fs-heading:16px; --lh-heading:22px; --fs-body:15px; --lh-body:21px;
+  --fs-label:13px; --lh-label:18px; --fs-caption:12px; --lh-caption:16px;
+  --dur-1:90ms; --dur-2:160ms; --dur-3:240ms; --dur-4:320ms; --dur-5:480ms;
+  --ease-standard:cubic-bezier(0.2,0,0,1); --ease-emph-decelerate:cubic-bezier(0.05,0.7,0.1,1);
+  --nav-h:64px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg); color:var(--on-surface); font-family:var(--font);
+  font-size:var(--fs-body); line-height:var(--lh-body); padding-bottom:calc(var(--nav-h) + 12px)}
+button{font-family:var(--font); cursor:pointer}
+input,textarea,select{font-family:var(--font)}
+h1,h2,h3{margin:0}
+.hidden{display:none !important}
+
+/* ---- App bar ---- */
+.appbar{position:sticky; top:0; z-index:30; background:var(--bg);
+  padding:var(--sp-4) var(--page-pad) var(--sp-2); display:flex; align-items:center; gap:var(--sp-3)}
+.appbar .brandmark{width:38px;height:38px;border-radius:var(--r-md);background:var(--accent-grad);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.appbar .brandmark svg{width:24px;height:24px}
+.appbar h1{font-size:var(--fs-title); line-height:var(--lh-title); font-weight:700}
+.appbar .sub{font-size:var(--fs-caption); line-height:var(--lh-caption); color:var(--on-variant)}
+.appbar .spacer{flex:1}
+.iconbtn{background:var(--surface-2); border:1px solid var(--outline); color:var(--on-surface);
+  border-radius:var(--r-full); min-width:var(--tap-min); height:var(--tap-min);
+  display:inline-flex; align-items:center; justify-content:center; padding:0 var(--sp-3);
+  font-size:var(--fs-label); transition:transform var(--dur-1) var(--ease-standard), background var(--dur-2)}
+.iconbtn:active{transform:scale(.96)}
+
+/* ---- Layout / views ---- */
+main{padding:0 var(--page-pad)}
+.view{display:none}
+.view.active{display:block; animation:viewin var(--dur-3) var(--ease-emph-decelerate)}
+@keyframes viewin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:translateY(0)}}
+.card{background:var(--surface-1); border:1px solid var(--outline); border-radius:var(--r-lg);
+  padding:var(--sp-4); margin-bottom:var(--sp-3); box-shadow:var(--el-1)}
+.card.tappable{transition:transform var(--dur-1) var(--ease-standard), background var(--dur-2)}
+.card.tappable:active{transform:scale(.985); background:var(--surface-2)}
+.row{display:flex; align-items:center; gap:var(--sp-3)}
+.row .grow{flex:1; min-width:0}
+.mut{color:var(--on-variant)} .small{font-size:var(--fs-label); line-height:var(--lh-label)}
+.cap{font-size:var(--fs-caption); line-height:var(--lh-caption); color:var(--on-variant)}
+.sec-title{font-size:var(--fs-heading); line-height:var(--lh-heading); font-weight:700; margin:var(--sp-5) 0 var(--sp-2)}
+.sec-title:first-child{margin-top:var(--sp-2)}
+
+/* ---- Buttons ---- */
+.btn{border:none; border-radius:var(--r-full); min-height:var(--tap-min); padding:0 var(--sp-5);
+  font-size:var(--fs-body); font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:var(--sp-2);
+  transition:transform var(--dur-1) var(--ease-standard), opacity var(--dur-2)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent-grad); color:var(--primary-ink)}
+.btn.ghost{background:var(--surface-2); color:var(--on-surface); border:1px solid var(--outline)}
+.btn.danger{background:var(--danger-dim); color:var(--danger)}
+.btn.block{width:100%}
+.btn.sm{min-height:38px; padding:0 var(--sp-4); font-size:var(--fs-label)}
+.btnrow{display:flex; gap:var(--sp-2); flex-wrap:wrap; margin:var(--sp-3) 0}
+.btnrow .btn{flex:1}
+
+/* ---- Forms ---- */
+label.flabel{display:block; font-size:var(--fs-label); line-height:var(--lh-label);
+  color:var(--on-variant); font-weight:600; margin:var(--sp-4) 0 var(--sp-2)}
+input[type=text],input[type=tel],input[type=email],input[type=datetime-local],textarea,select{
+  width:100%; background:var(--surface-2); border:1px solid var(--outline); color:var(--on-surface);
+  border-radius:var(--r-md); padding:var(--sp-3); font-size:var(--fs-body); line-height:var(--lh-body); outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+textarea{min-height:74px; resize:vertical}
+.chips{display:flex; flex-wrap:wrap; gap:var(--sp-2)}
+.chip{background:var(--surface-2); border:1px solid var(--outline); color:var(--on-surface);
+  border-radius:var(--r-full); min-height:38px; padding:0 var(--sp-3);
+  font-size:var(--fs-label); display:inline-flex; align-items:center; gap:var(--sp-1);
+  transition:transform var(--dur-1) var(--ease-standard), background var(--dur-2), color var(--dur-2), border-color var(--dur-2)}
+.chip:active{transform:scale(.95)}
+.chip.on{background:var(--primary-dim); border-color:var(--primary); color:var(--primary); font-weight:600}
+.chip.add{border-style:dashed; color:var(--on-variant)}
+.seg{display:flex; flex-wrap:wrap; gap:var(--sp-1)}
+.seg button{flex:1 1 30px; min-width:34px; height:var(--tap-min); border-radius:var(--r-md);
+  background:var(--surface-2); border:1px solid var(--outline); color:var(--on-surface); font-size:var(--fs-body); font-weight:600;
+  transition:transform var(--dur-1), background var(--dur-2), color var(--dur-2)}
+.seg button:active{transform:scale(.94)}
+.seg button.on{background:var(--primary); color:var(--primary-ink); border-color:var(--primary)}
+
+/* ---- Lists ---- */
+.clientname{font-size:var(--fs-heading); line-height:var(--lh-heading); font-weight:700;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.avatar{width:44px;height:44px;border-radius:var(--r-full); background:var(--primary-dim); color:var(--primary);
+  display:flex; align-items:center; justify-content:center; font-weight:700; font-size:var(--fs-heading); flex:0 0 auto}
+.empty{border:1.5px dashed var(--outline); border-radius:var(--r-lg); padding:var(--sp-6) var(--sp-4);
+  text-align:center; color:var(--on-variant); margin:var(--sp-4) 0}
+.search{margin:var(--sp-2) 0 var(--sp-3)}
+.note-text{white-space:pre-wrap; font-size:var(--fs-body); line-height:1.55; word-break:break-word}
+.painbadge{background:var(--primary-dim); color:var(--primary); border-radius:var(--r-full);
+  padding:2px var(--sp-2); font-size:var(--fs-caption); font-weight:700}
+
+/* ---- Bottom nav ---- */
+.bottomnav{position:fixed; left:0; right:0; bottom:0; z-index:40; height:var(--nav-h);
+  background:var(--surface); border-top:1px solid var(--outline); display:flex}
+.bottomnav button{flex:1; background:none; border:none; color:var(--on-variant);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  font-size:var(--fs-caption); font-weight:600; transition:color var(--dur-2), transform var(--dur-1)}
+.bottomnav button:active{transform:scale(.94)}
+.bottomnav button.on{color:var(--primary)}
+.bottomnav button svg{width:23px; height:23px}
+.bottomnav .fabdot{width:40px;height:40px;border-radius:var(--r-full);background:var(--accent-grad);
+  display:flex;align-items:center;justify-content:center; margin-top:-14px; box-shadow:var(--el-2)}
+.bottomnav .fabdot svg{width:22px;height:22px}
+
+/* ---- Sheet / dialog ---- */
+.scrim{position:fixed; inset:0; background:var(--scrim); z-index:50; display:none}
+.scrim.show{display:block; animation:fadein var(--dur-2) var(--ease-standard)}
+@keyframes fadein{from{opacity:0} to{opacity:1}}
+.sheet{position:fixed; left:0; right:0; bottom:0; z-index:51; background:var(--surface);
+  border-radius:var(--r-2xl) var(--r-2xl) 0 0; padding:var(--sp-4) var(--page-pad) var(--sp-6);
+  transform:translateY(105%); transition:transform var(--dur-4) var(--ease-emph-decelerate);
+  max-height:86vh; overflow-y:auto; box-shadow:var(--el-3)}
+.sheet.show{transform:translateY(0)}
+.sheet h2{font-size:var(--fs-title); line-height:var(--lh-title); margin-bottom:var(--sp-2)}
+.sheet .menuitem{display:flex; align-items:center; gap:var(--sp-3); width:100%; text-align:left;
+  background:none; border:none; color:var(--on-surface); padding:var(--sp-3) var(--sp-2);
+  font-size:var(--fs-body); border-radius:var(--r-md); min-height:52px}
+.sheet .menuitem:active{background:var(--surface-2)}
+.sheet .menuitem svg{width:22px;height:22px; color:var(--primary); flex:0 0 auto}
+.dialog{position:fixed; z-index:52; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96);
+  width:min(92vw,420px); background:var(--surface); border:1px solid var(--outline); border-radius:var(--r-xl);
+  padding:var(--sp-5); opacity:0; pointer-events:none; transition:opacity var(--dur-2), transform var(--dur-2); box-shadow:var(--el-3)}
+.dialog.show{opacity:1; pointer-events:auto; transform:translate(-50%,-50%) scale(1)}
+.toast{position:fixed; left:50%; bottom:calc(var(--nav-h) + var(--sp-4)); transform:translateX(-50%) translateY(16px);
+  background:var(--surface-3); color:var(--on-surface); border-radius:var(--r-full); padding:var(--sp-2) var(--sp-4);
+  font-size:var(--fs-label); z-index:60; opacity:0; pointer-events:none; transition:opacity var(--dur-2), transform var(--dur-2); box-shadow:var(--el-2)}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+.switchrow{display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-3) 0}
+.switch{margin-left:auto; width:52px; height:30px; border-radius:var(--r-full); background:var(--surface-3);
+  border:1px solid var(--outline); position:relative; transition:background var(--dur-2); flex:0 0 auto; padding:0}
+.switch::after{content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:var(--r-full);
+  background:var(--on-variant); transition:transform var(--dur-2) var(--ease-standard), background var(--dur-2)}
+.switch.on{background:var(--primary)}
+.switch.on::after{transform:translateX(22px); background:var(--primary-ink)}
+.progressbar{height:6px; background:var(--surface-3); border-radius:var(--r-full); overflow:hidden; margin:var(--sp-2) 0}
+.progressbar i{display:block; height:100%; background:var(--accent-grad); transform-origin:left; transition:transform var(--dur-3) var(--ease-standard)}
+
+/* ---- Print (Note view → clean paper/PDF copy of the note only) ---- */
+@media print{
+  body{background:#ffffff; color:#000000; padding:0}
+  .appbar,.bottomnav,.scrim,.sheet,.dialog,.toast{display:none !important}
+  main{padding:0}
+  .view{display:none !important}
+  #view-note{display:block !important}
+  #view-note .card{border:none; box-shadow:none; background:#ffffff; padding:0; margin:0}
+  #view-note .note-text{color:#000000}
+  #view-note .btnrow, #view-note #noteBack{display:none !important}
+}
+
+/* ---- Reduced motion ---- */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important; transition:none !important}
+}
+html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after{
+  animation:none !important; transition:none !important}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brandmark" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#062a26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4.5-2.6-7-6-7-10.2C5 7.6 6.6 5 8.6 3.6 10.2 5.6 12 7 12 7s1.8-1.4 3.4-3.4C17.4 5 19 7.6 19 10.8 19 15 16.5 18.4 12 21Z"/><path d="M12 21c-1.8-2.2-2.6-4.6-2.6-7.4 0-2 .8-3.9 2.6-5.6 1.8 1.7 2.6 3.6 2.6 5.6 0 2.8-.8 5.2-2.6 7.4Z"/></svg>
+  </div>
+  <div class="grow" style="flex:1;min-width:0">
+    <h1 id="appTitle">Clients</h1>
+    <div class="sub">Massage SOAP Notes · on-device only</div>
+  </div>
+  <button class="iconbtn" id="topAddClient">+ Client</button>
+</header>
+
+<main>
+  <!-- ============ CLIENTS ============ -->
+  <section class="view" id="view-clients">
+    <div class="search"><input type="text" id="clientSearch" placeholder="Search clients…"></div>
+    <div id="clientList"></div>
+    <div class="empty hidden" id="clientsEmpty">
+      <p style="margin:0 0 var(--sp-3)"><strong>No clients yet.</strong><br>Add your first client and write a structured SOAP note in under a minute.</p>
+      <button class="btn primary" id="emptyAddClient">Add a client</button>
+    </div>
+  </section>
+
+  <!-- ============ SESSIONS ============ -->
+  <section class="view" id="view-sessions">
+    <div id="sessionList"></div>
+    <div class="empty hidden" id="sessionsEmpty">
+      <p style="margin:0"><strong>No sessions yet.</strong><br>Saved SOAP notes from every client will appear here, newest first.</p>
+    </div>
+  </section>
+
+  <!-- ============ CLIENT DETAIL ============ -->
+  <section class="view" id="view-client">
+    <div class="card">
+      <div class="row">
+        <div class="avatar" id="cdAvatar">?</div>
+        <div class="grow">
+          <div class="clientname" id="cdName">—</div>
+          <div class="cap" id="cdMeta">—</div>
+        </div>
+      </div>
+      <div class="small" id="cdContact" style="margin-top:var(--sp-2)"></div>
+      <label class="flabel" for="cdNotes">Therapist notes (private, on-device)</label>
+      <textarea id="cdNotes" placeholder="Preferences, cautions, context for this client…"></textarea>
+      <div class="btnrow">
+        <button class="btn primary" id="cdNewNote">New note</button>
+        <button class="btn ghost" id="cdDupLast">Duplicate last note</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" id="cdEdit">Edit client</button>
+        <button class="btn danger" id="cdDelete">Delete client</button>
+      </div>
+    </div>
+    <h3 class="sec-title">Session history</h3>
+    <div id="cdHistory"></div>
+    <div class="empty hidden" id="cdHistoryEmpty"><p style="margin:0">No sessions for this client yet.</p></div>
+  </section>
+
+  <!-- ============ NOTE EDITOR ============ -->
+  <section class="view" id="view-editor">
+    <div class="card">
+      <div class="row"><div class="grow">
+        <div class="cap">Client</div>
+        <div class="clientname" id="edClientName">—</div>
+      </div></div>
+      <label class="flabel" for="edWhen">Date &amp; time</label>
+      <input type="datetime-local" id="edWhen">
+      <label class="flabel">Session length</label>
+      <div class="chips" id="edDuration"></div>
+      <label class="flabel">Session type</label>
+      <div class="chips" id="edType"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:var(--fs-heading)">S — Subjective</h3>
+      <div class="cap">What the client reports, in their words.</div>
+      <label class="flabel">Client reports</label>
+      <div class="chips" id="edSReports"></div>
+      <label class="flabel">Areas of concern</label>
+      <div class="chips" id="edSAreas"></div>
+      <label class="flabel">Pain level (0 = none, 10 = worst)</label>
+      <div class="seg" id="edPain"></div>
+      <label class="flabel">Pain quality</label>
+      <div class="chips" id="edSQuality"></div>
+      <label class="flabel">Aggravated by</label>
+      <div class="chips" id="edSAgg"></div>
+      <label class="flabel">Relieved by</label>
+      <div class="chips" id="edSRel"></div>
+      <label class="flabel" for="edSNotes">Subjective notes</label>
+      <textarea id="edSNotes" placeholder="Onset, history, anything else the client shared…"></textarea>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:var(--fs-heading)">O — Objective</h3>
+      <div class="cap">What you observed and did during the session.</div>
+      <label class="flabel">Techniques used</label>
+      <div class="chips" id="edOTech"></div>
+      <label class="flabel">Palpation findings</label>
+      <div class="chips" id="edOFind"></div>
+      <label class="flabel">Areas worked</label>
+      <div class="chips" id="edOAreas"></div>
+      <label class="flabel">Range of motion (observed)</label>
+      <div class="chips" id="edORom" data-single="1"></div>
+      <label class="flabel">Tissue state</label>
+      <div class="chips" id="edOTissue"></div>
+      <label class="flabel">Pressure used</label>
+      <div class="chips" id="edOPressure" data-single="1"></div>
+      <label class="flabel" for="edONotes">Objective notes</label>
+      <textarea id="edONotes" placeholder="Specific findings, locations, responses during the work…"></textarea>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:var(--fs-heading)">A — Assessment</h3>
+      <div class="cap">How the client responded this session — observations, not diagnoses.</div>
+      <label class="flabel">Session response</label>
+      <div class="chips" id="edAResp"></div>
+      <label class="flabel" for="edANotes">Assessment notes</label>
+      <textarea id="edANotes" placeholder="Progress since last session, overall impression…"></textarea>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:var(--fs-heading)">P — Plan</h3>
+      <div class="cap">Where the work goes next.</div>
+      <label class="flabel">Next session focus</label>
+      <div class="chips" id="edPFocus"></div>
+      <label class="flabel">Suggested frequency</label>
+      <div class="chips" id="edPFreq" data-single="1"></div>
+      <label class="flabel">Home care suggested</label>
+      <div class="chips" id="edPHome"></div>
+      <label class="flabel" for="edPNotes">Plan notes</label>
+      <textarea id="edPNotes" placeholder="Anything else about the plan…"></textarea>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn ghost" id="edPreviewBtn">Preview note</button>
+      <button class="btn primary" id="edSave">Save note</button>
+    </div>
+    <div class="card hidden" id="edPreviewCard">
+      <div class="cap" style="margin-bottom:var(--sp-2)">NOTE PREVIEW</div>
+      <div class="note-text" id="edPreview"></div>
+    </div>
+    <button class="btn danger block hidden" id="edDelete" style="margin-top:var(--sp-2)">Delete this note</button>
+  </section>
+
+  <!-- ============ NOTE VIEW ============ -->
+  <section class="view" id="view-note">
+    <div class="card">
+      <div class="note-text" id="noteBody"></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" id="noteShare">Share</button>
+      <button class="btn ghost" id="notePrint">Print / PDF</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost" id="noteSaveTxt">Save .txt</button>
+      <button class="btn ghost" id="noteEdit">Edit note</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost" id="noteDup">Duplicate as new note</button>
+      <button class="btn danger" id="noteDelete">Delete note</button>
+    </div>
+    <button class="btn ghost block" id="noteBack">Back to client</button>
+  </section>
+
+  <!-- ============ PHRASE LIBRARY ============ -->
+  <section class="view" id="view-phrases">
+    <p class="small mut">Phrase chips appear in the note editor to make charting fast. Built-in phrases can't be removed; your own phrases can. Custom phrases are stored only on this device.</p>
+    <div id="phraseGroups"></div>
+    <label class="flabel" for="phraseSection">Add a custom phrase to</label>
+    <select id="phraseSection"></select>
+    <label class="flabel" for="phraseText">Phrase</label>
+    <input type="text" id="phraseText" placeholder="e.g. Client trains 4x/week">
+    <div class="btnrow"><button class="btn primary" id="phraseAdd">Add phrase</button></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="view" id="view-settings">
+    <label class="flabel" for="setTherapist">Your name (appears on exported notes)</label>
+    <input type="text" id="setTherapist" placeholder="e.g. Kerrye Tabaczka, LMT">
+    <label class="flabel" for="setPractice">Practice name (optional)</label>
+    <input type="text" id="setPractice" placeholder="e.g. Press Pause Wellness">
+    <div class="switchrow">
+      <div class="grow"><div>Reduce motion</div><div class="cap">Turns off animations in the app</div></div>
+      <button class="switch" id="setMotion" role="switch" aria-checked="false" aria-label="Reduce motion"></button>
+    </div>
+    <div class="card" style="margin-top:var(--sp-4)">
+      <h3 style="font-size:var(--fs-heading); margin-bottom:var(--sp-2)">Your data</h3>
+      <p class="small mut" style="margin:0 0 var(--sp-3)">Everything lives in this app's storage on this device. Erasing removes all clients, notes, phrases and settings permanently.</p>
+      <button class="btn danger block" id="setErase">Erase all app data</button>
+    </div>
+  </section>
+
+  <!-- ============ PRIVACY ============ -->
+  <section class="view" id="view-privacy">
+    <div class="card">
+      <h3 style="font-size:var(--fs-heading); margin-bottom:var(--sp-2)">Privacy — your records stay yours</h3>
+      <div class="note-text">Massage SOAP Notes stores everything on this device only.
+
+• Client names, contact details and session notes are kept in the app's private storage on this phone. Nothing is uploaded, synced or backed up to any server.
+• The app has no internet access, no accounts, no analytics and no advertising. It cannot send your records anywhere.
+• The only way a note leaves this device is when you choose to export it — Share, Print / PDF, or Save .txt — using Android's system share and print tools, to a destination you pick.
+• Deleting a client or a note removes it from the device. Erasing all app data (Settings) or uninstalling the app removes everything.
+
+You are responsible for handling exported notes according to your professional and legal record-keeping obligations.</div>
+    </div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section class="view" id="view-about">
+    <div class="card">
+      <h3 style="font-size:var(--fs-heading); margin-bottom:var(--sp-2)">About Massage SOAP Notes</h3>
+      <div class="note-text">A fast, private SOAP note builder for massage therapists — solo and mobile practices especially. Build a complete, structured session note from phrase chips in under a minute, keep a full history per client, and export a note only when you choose to.
+
+Version 1.0.0 · Mergify Studios
+
+This app is a record-keeping tool. It structures the notes you write; it does not diagnose, treat, or make recommendations about any condition. Clinical judgment — and compliance with your state board's documentation and record-retention rules — remains yours.</div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ BOTTOM NAV ============ -->
+<nav class="bottomnav">
+  <button id="navClients" class="on">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M3.5 19.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M16 5.4a3.4 3.4 0 0 1 0 5.9M18.6 15.3c1.1.7 1.7 1.9 1.9 3.4"/></svg>
+    Clients</button>
+  <button id="navSessions">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9L19 7.5v13H6z"/><path d="M14.5 3.5v4.5H19M9 12h6M9 15.5h6"/></svg>
+    Sessions</button>
+  <button id="navNew">
+    <span class="fabdot"><svg viewBox="0 0 24 24" fill="none" stroke="#062a26" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+    New note</button>
+  <button id="navMore">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>
+    More</button>
+</nav>
+
+<!-- ============ SHEETS & DIALOGS ============ -->
+<div class="scrim" id="scrim"></div>
+
+<div class="sheet" id="moreSheet">
+  <h2>More</h2>
+  <button class="menuitem" id="mPhrases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Phrase library</button>
+  <button class="menuitem" id="mSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.35.95A7 7 0 0 0 14.1 5.1L13.7 2.6h-3.4l-.4 2.5a7 7 0 0 0-2.41 1.44l-2.35-.95-2 3.46 2 1.55a7 7 0 0 0 0 2.8l-2 1.55 2 3.46 2.35-.95a7 7 0 0 0 2.41 1.44l.4 2.5h3.4l.4-2.5a7 7 0 0 0 2.41-1.44l2.35.95 2-3.46-2-1.55c.1-.45.14-.92.14-1.4Z"/></svg>Settings</button>
+  <button class="menuitem" id="mPrivacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.1-7 10-4-1.9-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Privacy</button>
+  <button class="menuitem" id="mAbout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About</button>
+</div>
+
+<div class="sheet" id="clientSheet">
+  <h2 id="clientSheetTitle">Add client</h2>
+  <label class="flabel" for="cfName">Client name *</label>
+  <input type="text" id="cfName" placeholder="Full name">
+  <label class="flabel" for="cfPhone">Phone (optional)</label>
+  <input type="tel" id="cfPhone" placeholder="Phone">
+  <label class="flabel" for="cfEmail">Email (optional)</label>
+  <input type="email" id="cfEmail" placeholder="Email">
+  <div class="btnrow">
+    <button class="btn ghost" id="cfCancel">Cancel</button>
+    <button class="btn primary" id="cfSave">Save client</button>
+  </div>
+</div>
+
+<div class="sheet" id="pickerSheet">
+  <h2>New note for…</h2>
+  <div id="pickerList"></div>
+  <div class="btnrow"><button class="btn ghost" id="pickerAdd">+ Add a new client instead</button></div>
+</div>
+
+<div class="dialog" id="confirmDialog">
+  <h2 id="confirmTitle" style="font-size:var(--fs-heading); margin-bottom:var(--sp-2)">Are you sure?</h2>
+  <p class="small mut" id="confirmBody" style="margin:0 0 var(--sp-4)"></p>
+  <div class="btnrow" style="margin:0">
+    <button class="btn ghost" id="confirmNo">Cancel</button>
+    <button class="btn danger" id="confirmYes">Delete</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Reference data (SOAP-for-massage conventions) =================
+   Picker vocabulary follows standard massage-therapy charting practice:
+   SOAP structure (Subjective/Objective/Assessment/Plan) as taught for massage
+   documentation (ABMP/AMTA charting guidance; standard massage textbooks).
+   Terms are descriptive charting language only — the app records what the
+   therapist enters; it never diagnoses or recommends treatment. */
+var REGIONS = ["Head / face","Jaw (TMJ)","Neck — left","Neck — right","Shoulder — left","Shoulder — right",
+  "Upper back","Mid back","Lower back","Chest / pecs","Arm — left","Arm — right","Forearm / hand — left","Forearm / hand — right",
+  "Hip / glute — left","Hip / glute — right","Thigh — left","Thigh — right","Knee — left","Knee — right",
+  "Lower leg — left","Lower leg — right","Foot — left","Foot — right","Abdomen","Full body"];
+var DURATIONS = [30,45,60,75,90,120];
+var SESSION_TYPES = ["Therapeutic","Swedish / relaxation","Deep tissue","Sports","Prenatal (side-lying)","Hot stone","Chair massage","Outcall / mobile"];
+var BUILTIN = {
+  sReports:["Muscle tension","Stiffness","Soreness","Aching pain","Sharp pain","Dull pain","Throbbing","Burning sensation","Tingling / numbness","Limited mobility","Headache","Stress / anxiety","Poor sleep","Fatigue","Post-workout soreness","Desk / posture strain","Feels generally well — maintenance session"],
+  sQuality:["Aching","Sharp","Dull","Throbbing","Burning","Stabbing","Radiating","Stiff","Tender to touch"],
+  sAgg:["Prolonged sitting","Standing","Lifting","Exercise","Stress","Cold weather","Sleeping position","Driving","Repetitive motion"],
+  sRel:["Heat","Ice","Rest","Stretching","Movement","Previous massage","Hot shower / bath"],
+  oTech:["Effleurage","Petrissage","Friction","Tapotement","Vibration","Compression","Swedish techniques","Deep tissue techniques","Myofascial release","Trigger point therapy","Passive stretching","PNF stretching","Joint mobilization","Lymphatic drainage","Reflexology","Hot stone","Cupping"],
+  oFind:["Hypertonicity","Trigger points present","Adhesions / fibrosis","Taut bands","Muscle spasm","Guarding","Edema / swelling","Warmth over area","Tenderness to palpation","Crepitus","Reduced tissue mobility","No significant findings"],
+  oRom:["Within normal limits","Slightly decreased","Decreased","Painful at end range","Increased (hypermobile)","Guarded"],
+  oTissue:["Supple","Taut","Ropey","Fibrotic","Soft","Dense","Tender"],
+  oPressure:["Light","Moderate","Firm","Deep"],
+  aResp:["Client reported relief","Tension visibly reduced","ROM improved post-session","Client deeply relaxed","Client fell asleep during session","Mild post-session soreness expected","No change noted this session","Client reports moving more easily"],
+  pFocus:["Continue same focus areas","Full-body maintenance","Neck & shoulders","Lower back","Hips / glutes","Legs & feet","Add stretching","Add heat therapy"],
+  pFreq:["Weekly","Every 2 weeks","Every 3 weeks","Monthly","As needed"],
+  pHome:["Drink extra water","Apply heat 15–20 min","Apply ice 10–15 min","Gentle stretching daily","Epsom salt bath","Avoid strenuous activity for 24 h","Posture / ergonomic adjustment","Rest"]
+};
+var GROUPS = [
+  {id:"sReports", label:"Subjective — client reports"},
+  {id:"sQuality", label:"Subjective — pain quality"},
+  {id:"sAgg", label:"Subjective — aggravated by"},
+  {id:"sRel", label:"Subjective — relieved by"},
+  {id:"oTech", label:"Objective — techniques used"},
+  {id:"oFind", label:"Objective — palpation findings"},
+  {id:"oTissue", label:"Objective — tissue state"},
+  {id:"aResp", label:"Assessment — session response"},
+  {id:"pFocus", label:"Plan — next session focus"},
+  {id:"pHome", label:"Plan — home care suggested"}
+];
+
+/* ================= Store ================= */
+var DB_KEY = "msn.db.v1";
+var db = loadDb();
+function blankDb(){ return {clients:[], sessions:[], custom:{}, settings:{therapist:"", practice:"", reduceMotion:false}}; }
+function loadDb(){
+  try{ var raw = localStorage.getItem(DB_KEY); if(raw){ var d = JSON.parse(raw);
+    if(d && d.clients && d.sessions){ d.custom = d.custom||{}; d.settings = Object.assign({therapist:"",practice:"",reduceMotion:false}, d.settings||{}); return d; } } }catch(e){}
+  return blankDb();
+}
+function saveDb(){ try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }catch(e){ toast("Storage full — note kept on screen only"); } }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function clientById(id){ for(var i=0;i<db.clients.length;i++) if(db.clients[i].id===id) return db.clients[i]; return null; }
+function sessionById(id){ for(var i=0;i<db.sessions.length;i++) if(db.sessions[i].id===id) return db.sessions[i]; return null; }
+function sessionsFor(clientId){ return db.sessions.filter(function(s){return s.clientId===clientId;})
+  .sort(function(a,b){ return b.when - a.when; }); }
+function fmtDate(ts){ var d=new Date(ts); return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); }
+function fmtDateTime(ts){ var d=new Date(ts); return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}) + ", " +
+  d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}); }
+function initials(name){ var p=String(name||"?").trim().split(/\s+/); return (p[0][0]||"?") + (p.length>1 ? p[p.length-1][0] : ""); }
+
+/* ================= Navigation ================= */
+var TITLES = {clients:"Clients", sessions:"Sessions", client:"Client", editor:"Session note",
+  note:"SOAP note", phrases:"Phrase library", settings:"Settings", privacy:"Privacy", about:"About"};
+var currentView = "clients";
+function show(view, titleOverride){
+  document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+  var el = document.getElementById("view-" + view); if(el) el.classList.add("active");
+  document.getElementById("appTitle").textContent = titleOverride || TITLES[view] || "Massage SOAP Notes";
+  document.getElementById("navClients").classList.toggle("on", view==="clients" || view==="client");
+  document.getElementById("navSessions").classList.toggle("on", view==="sessions" || view==="note" || view==="editor");
+  currentView = view; window.scrollTo(0,0);
+}
+function openSheet(id){ document.getElementById("scrim").classList.add("show");
+  document.querySelectorAll(".sheet").forEach(function(s){ s.classList.toggle("show", s.id===id); }); }
+function closeSheets(){ document.getElementById("scrim").classList.remove("show");
+  document.querySelectorAll(".sheet").forEach(function(s){ s.classList.remove("show"); });
+  document.getElementById("confirmDialog").classList.remove("show"); }
+var toastTimer = null;
+function toast(msg){ var t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove("show"); }, 2400); }
+var confirmCb = null;
+function confirmDlg(title, body, yesLabel, cb){
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmBody").textContent = body;
+  document.getElementById("confirmYes").textContent = yesLabel;
+  confirmCb = cb; document.getElementById("scrim").classList.add("show");
+  document.getElementById("confirmDialog").classList.add("show");
+}
+
+/* ================= Chip groups ================= */
+function phrasesFor(groupId){ return BUILTIN[groupId].concat(db.custom[groupId] || []); }
+function buildChips(elId, items, selected, single){
+  var el = document.getElementById(elId); el.innerHTML = "";
+  items.forEach(function(item){
+    var b = document.createElement("button"); b.type="button"; b.className = "chip" + (selected.indexOf(item)>=0 ? " on" : "");
+    b.textContent = item;
+    b.addEventListener("click", function(){
+      if(single){ el.querySelectorAll(".chip").forEach(function(c){ c.classList.remove("on"); }); b.classList.add("on"); }
+      else b.classList.toggle("on");
+    });
+    el.appendChild(b);
+  });
+}
+function chipVals(elId){ var out=[]; document.querySelectorAll("#"+elId+" .chip.on").forEach(function(c){ out.push(c.textContent); }); return out; }
+function chipVal(elId){ var v = chipVals(elId); return v.length ? v[0] : ""; }
+
+/* ================= Clients view ================= */
+function renderClients(){
+  var q = (document.getElementById("clientSearch").value || "").toLowerCase();
+  var list = db.clients.slice().sort(function(a,b){ return a.name.localeCompare(b.name); })
+    .filter(function(c){ return !q || c.name.toLowerCase().indexOf(q)>=0; });
+  var box = document.getElementById("clientList"); box.innerHTML = "";
+  document.getElementById("clientsEmpty").classList.toggle("hidden", db.clients.length>0);
+  list.forEach(function(c){
+    var ss = sessionsFor(c.id);
+    var card = document.createElement("div"); card.className = "card tappable";
+    card.innerHTML = '<div class="row"><div class="avatar">' + esc(initials(c.name).toUpperCase()) + '</div>' +
+      '<div class="grow"><div class="clientname">' + esc(c.name) + '</div>' +
+      '<div class="cap">' + ss.length + (ss.length===1 ? " session" : " sessions") +
+      (ss.length ? " · last " + fmtDate(ss[0].when) : " · no sessions yet") + '</div></div>' +
+      '<div class="cap">›</div></div>';
+    card.addEventListener("click", function(){ openClient(c.id); });
+    box.appendChild(card);
+  });
+}
+
+/* ================= Sessions view ================= */
+function sessionCard(s){
+  var c = clientById(s.clientId);
+  var card = document.createElement("div"); card.className = "card tappable";
+  card.innerHTML = '<div class="row"><div class="grow"><div class="clientname" style="font-size:var(--fs-body)">' +
+    esc(c ? c.name : "Unknown client") + '</div>' +
+    '<div class="cap">' + fmtDateTime(s.when) + " · " + s.duration + " min" + (s.type ? " · " + esc(s.type) : "") + '</div></div>' +
+    (s.s && s.s.pain !== null && s.s.pain !== undefined && s.s.pain !== "" ? '<span class="painbadge">Pain ' + s.s.pain + "/10</span>" : "") +
+    '</div>';
+  card.addEventListener("click", function(){ openNote(s.id); });
+  return card;
+}
+function renderSessions(){
+  var box = document.getElementById("sessionList"); box.innerHTML = "";
+  var all = db.sessions.slice().sort(function(a,b){ return b.when - a.when; });
+  document.getElementById("sessionsEmpty").classList.toggle("hidden", all.length>0);
+  all.forEach(function(s){ box.appendChild(sessionCard(s)); });
+}
+
+/* ================= Client detail ================= */
+var currentClientId = null;
+function openClient(id){
+  var c = clientById(id); if(!c) return; currentClientId = id;
+  document.getElementById("cdAvatar").textContent = initials(c.name).toUpperCase();
+  document.getElementById("cdName").textContent = c.name;
+  var ss = sessionsFor(id);
+  document.getElementById("cdMeta").textContent = ss.length + (ss.length===1 ? " session" : " sessions") +
+    (ss.length ? " · last " + fmtDateTime(ss[0].when) : "");
+  var contact = [];
+  if(c.phone) contact.push("📞 " + esc(c.phone));
+  if(c.email) contact.push("✉ " + esc(c.email));
+  document.getElementById("cdContact").innerHTML = contact.join(" &nbsp;·&nbsp; ");
+  document.getElementById("cdNotes").value = c.notes || "";
+  document.getElementById("cdDupLast").style.display = ss.length ? "" : "none";
+  var box = document.getElementById("cdHistory"); box.innerHTML = "";
+  document.getElementById("cdHistoryEmpty").classList.toggle("hidden", ss.length>0);
+  ss.forEach(function(s){ box.appendChild(sessionCard(s)); });
+  show("client", c.name);
+}
+
+/* ================= Editor ================= */
+var editingSessionId = null, editingClientId = null;
+/* Draft protection: an in-progress note is stashed whenever the therapist
+   leaves the editor (bottom nav) and restored when they come back, so a
+   stray tap or an app restart never loses a half-written note. */
+var draft = null;
+try{ var dr = localStorage.getItem("msn.draft.v1"); if(dr) draft = JSON.parse(dr); }catch(e){}
+function stashDraft(){ if(currentView !== "editor") return;
+  try{ var s = readEditor(); s._sid = editingSessionId; draft = s;
+    localStorage.setItem("msn.draft.v1", JSON.stringify(s)); }catch(e){} }
+function clearDraft(){ draft = null; try{ localStorage.removeItem("msn.draft.v1"); }catch(e){} }
+function buildPainSeg(selected){
+  var el = document.getElementById("edPain"); el.innerHTML = "";
+  for(var i=0;i<=10;i++){ (function(n){
+    var b = document.createElement("button"); b.type="button"; b.textContent = n;
+    if(selected === n) b.className = "on";
+    b.addEventListener("click", function(){
+      var was = b.classList.contains("on");
+      el.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+      if(!was) b.classList.add("on");
+    });
+    el.appendChild(b);
+  })(i); }
+}
+function painVal(){ var b = document.querySelector("#edPain button.on"); return b ? parseInt(b.textContent,10) : null; }
+function toLocalInput(ts){ var d=new Date(ts); function p(n){ return (n<10?"0":"")+n; }
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes()); }
+
+function openEditor(clientId, fromSession, asCopy){
+  var c = clientById(clientId); if(!c) return;
+  editingClientId = clientId;
+  editingSessionId = (fromSession && !asCopy) ? fromSession.id : null;
+  if(fromSession && asCopy){ fromSession = JSON.parse(JSON.stringify(fromSession)); fromSession.when = Date.now(); }
+  document.getElementById("edClientName").textContent = c.name;
+  var useDraft = (!fromSession && draft && draft.clientId === clientId) ? draft : null;
+  if(useDraft){ editingSessionId = useDraft._sid || null; }
+  var base = fromSession || useDraft || {when: Date.now(), duration: 60, type: "Therapeutic",
+    s:{reports:[], areas:[], pain:null, quality:[], agg:[], rel:[], notes:""},
+    o:{tech:[], find:[], areas:[], rom:"", tissue:[], pressure:"", notes:""},
+    a:{resp:[], notes:""}, p:{focus:[], freq:"", home:[], notes:""}};
+  document.getElementById("edWhen").value = toLocalInput(base.when);
+  buildChips("edDuration", DURATIONS.map(String), [String(base.duration)], true);
+  buildChips("edType", SESSION_TYPES, base.type ? [base.type] : [], true);
+  buildChips("edSReports", phrasesFor("sReports"), base.s.reports || []);
+  buildChips("edSAreas", REGIONS, base.s.areas || []);
+  buildPainSeg(base.s.pain);
+  buildChips("edSQuality", phrasesFor("sQuality"), base.s.quality || []);
+  buildChips("edSAgg", phrasesFor("sAgg"), base.s.agg || []);
+  buildChips("edSRel", phrasesFor("sRel"), base.s.rel || []);
+  document.getElementById("edSNotes").value = base.s.notes || "";
+  buildChips("edOTech", phrasesFor("oTech"), base.o.tech || []);
+  buildChips("edOFind", phrasesFor("oFind"), base.o.find || []);
+  buildChips("edOAreas", REGIONS, base.o.areas || []);
+  buildChips("edORom", BUILTIN.oRom, base.o.rom ? [base.o.rom] : [], true);
+  buildChips("edOTissue", phrasesFor("oTissue"), base.o.tissue || []);
+  buildChips("edOPressure", BUILTIN.oPressure, base.o.pressure ? [base.o.pressure] : [], true);
+  document.getElementById("edONotes").value = base.o.notes || "";
+  buildChips("edAResp", phrasesFor("aResp"), base.a.resp || []);
+  document.getElementById("edANotes").value = base.a.notes || "";
+  buildChips("edPFocus", phrasesFor("pFocus"), base.p.focus || []);
+  buildChips("edPFreq", BUILTIN.pFreq, base.p.freq ? [base.p.freq] : [], true);
+  buildChips("edPHome", phrasesFor("pHome"), base.p.home || []);
+  document.getElementById("edPNotes").value = base.p.notes || "";
+  document.getElementById("edPreviewCard").classList.add("hidden");
+  document.getElementById("edDelete").classList.toggle("hidden", !editingSessionId);
+  show("editor", editingSessionId ? "Edit note" : "New note");
+  if(useDraft) toast("Draft restored");
+}
+function readEditor(){
+  var w = document.getElementById("edWhen").value;
+  var when = w ? new Date(w).getTime() : Date.now();
+  if(isNaN(when)) when = Date.now();
+  return {
+    id: editingSessionId || uid(), clientId: editingClientId, when: when,
+    duration: parseInt(chipVal("edDuration") || "60", 10),
+    type: chipVal("edType"),
+    s:{ reports: chipVals("edSReports"), areas: chipVals("edSAreas"), pain: painVal(),
+        quality: chipVals("edSQuality"), agg: chipVals("edSAgg"), rel: chipVals("edSRel"),
+        notes: document.getElementById("edSNotes").value.trim() },
+    o:{ tech: chipVals("edOTech"), find: chipVals("edOFind"), areas: chipVals("edOAreas"),
+        rom: chipVal("edORom"), tissue: chipVals("edOTissue"), pressure: chipVal("edOPressure"),
+        notes: document.getElementById("edONotes").value.trim() },
+    a:{ resp: chipVals("edAResp"), notes: document.getElementById("edANotes").value.trim() },
+    p:{ focus: chipVals("edPFocus"), freq: chipVal("edPFreq"), home: chipVals("edPHome"),
+        notes: document.getElementById("edPNotes").value.trim() }
+  };
+}
+
+/* ================= Note composition ================= */
+function joinList(a){ return a && a.length ? a.join(", ") : ""; }
+function composeNote(s){
+  var c = clientById(s.clientId);
+  var L = [];
+  L.push("SOAP NOTE — Massage Therapy Session");
+  L.push("Client: " + (c ? c.name : "Unknown client"));
+  L.push("Date: " + fmtDateTime(s.when));
+  L.push("Session: " + s.duration + " min" + (s.type ? " · " + s.type : ""));
+  var th = [];
+  if(db.settings.therapist) th.push(db.settings.therapist);
+  if(db.settings.practice) th.push(db.settings.practice);
+  if(th.length) L.push("Therapist: " + th.join(" — "));
+  L.push("");
+  L.push("SUBJECTIVE");
+  if(s.s.reports.length) L.push("Client reports: " + joinList(s.s.reports) + ".");
+  if(s.s.areas.length) L.push("Areas of concern: " + joinList(s.s.areas) + ".");
+  if(s.s.pain !== null && s.s.pain !== undefined) L.push("Pain level: " + s.s.pain + "/10" + (s.s.quality.length ? " — " + joinList(s.s.quality).toLowerCase() : "") + ".");
+  else if(s.s.quality.length) L.push("Pain quality: " + joinList(s.s.quality) + ".");
+  if(s.s.agg.length) L.push("Aggravated by: " + joinList(s.s.agg).toLowerCase() + ".");
+  if(s.s.rel.length) L.push("Relieved by: " + joinList(s.s.rel).toLowerCase() + ".");
+  if(s.s.notes) L.push("Notes: " + s.s.notes);
+  L.push("");
+  L.push("OBJECTIVE");
+  if(s.o.tech.length) L.push("Techniques used: " + joinList(s.o.tech) + ".");
+  if(s.o.find.length) L.push("Palpation findings: " + joinList(s.o.find) + ".");
+  if(s.o.areas.length) L.push("Areas worked: " + joinList(s.o.areas) + ".");
+  if(s.o.rom) L.push("Range of motion: " + s.o.rom + ".");
+  if(s.o.tissue.length) L.push("Tissue state: " + joinList(s.o.tissue).toLowerCase() + ".");
+  if(s.o.pressure) L.push("Pressure used: " + s.o.pressure + ".");
+  if(s.o.notes) L.push("Notes: " + s.o.notes);
+  L.push("");
+  L.push("ASSESSMENT");
+  if(s.a.resp.length) L.push("Session response: " + joinList(s.a.resp) + ".");
+  if(s.a.notes) L.push("Notes: " + s.a.notes);
+  L.push("");
+  L.push("PLAN");
+  if(s.p.focus.length) L.push("Next session focus: " + joinList(s.p.focus) + ".");
+  if(s.p.freq) L.push("Suggested frequency: " + s.p.freq + ".");
+  if(s.p.home.length) L.push("Home care suggested: " + joinList(s.p.home) + ".");
+  if(s.p.notes) L.push("Notes: " + s.p.notes);
+  L.push("");
+  L.push("—");
+  L.push("Session note recorded by the therapist with Massage SOAP Notes. This app is a record-keeping tool and does not diagnose or treat any condition.");
+  return L.join("\n");
+}
+
+/* ================= Note view ================= */
+var currentNoteId = null;
+function openNote(id){
+  var s = sessionById(id); if(!s) return; currentNoteId = id;
+  document.getElementById("noteBody").textContent = composeNote(s);
+  show("note", "SOAP note");
+}
+function downloadTxt(name, text){
+  var blob = new Blob([text], {type:"text/plain"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function noteFileName(s){ var c = clientById(s.clientId);
+  var base = (c ? c.name : "client").replace(/[^A-Za-z0-9]+/g,"-");
+  var d = new Date(s.when); return "SOAP-" + base + "-" + d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2) + ".txt"; }
+
+/* ================= Phrase library ================= */
+function renderPhrases(){
+  var box = document.getElementById("phraseGroups"); box.innerHTML = "";
+  var sel = document.getElementById("phraseSection"); sel.innerHTML = "";
+  GROUPS.forEach(function(g){
+    var opt = document.createElement("option"); opt.value = g.id; opt.textContent = g.label; sel.appendChild(opt);
+    var h = document.createElement("h3"); h.className = "sec-title"; h.textContent = g.label; box.appendChild(h);
+    var wrap = document.createElement("div"); wrap.className = "chips";
+    phrasesFor(g.id).forEach(function(p){
+      var isCustom = (db.custom[g.id] || []).indexOf(p) >= 0;
+      var chip = document.createElement("span"); chip.className = "chip" + (isCustom ? " on" : "");
+      chip.textContent = p + (isCustom ? "  ✕" : "");
+      if(isCustom){ chip.style.cursor = "pointer"; chip.title = "Tap to remove";
+        chip.addEventListener("click", function(){
+          confirmDlg("Remove phrase?", "Remove the custom phrase “" + p + "” from " + g.label + "?", "Remove", function(){
+            db.custom[g.id] = db.custom[g.id].filter(function(x){ return x !== p; });
+            saveDb(); renderPhrases(); toast("Phrase removed");
+          });
+        });
+      }
+      wrap.appendChild(chip);
+    });
+    box.appendChild(wrap);
+  });
+}
+
+/* ================= Settings ================= */
+function applyMotion(){ document.documentElement.setAttribute("data-motion", db.settings.reduceMotion ? "reduced" : ""); 
+  var sw = document.getElementById("setMotion"); sw.classList.toggle("on", !!db.settings.reduceMotion);
+  sw.setAttribute("aria-checked", db.settings.reduceMotion ? "true" : "false"); }
+function renderSettings(){
+  document.getElementById("setTherapist").value = db.settings.therapist || "";
+  document.getElementById("setPractice").value = db.settings.practice || "";
+  applyMotion();
+}
+
+/* ================= Client form ================= */
+var formClientId = null;
+function openClientForm(id){
+  formClientId = id || null;
+  var c = id ? clientById(id) : null;
+  document.getElementById("clientSheetTitle").textContent = c ? "Edit client" : "Add client";
+  document.getElementById("cfName").value = c ? c.name : "";
+  document.getElementById("cfPhone").value = c ? (c.phone || "") : "";
+  document.getElementById("cfEmail").value = c ? (c.email || "") : "";
+  openSheet("clientSheet");
+}
+
+/* ================= Events ================= */
+function on(id, ev, fn){ document.getElementById(id).addEventListener(ev, fn); }
+on("navClients","click", function(){ stashDraft(); renderClients(); show("clients"); });
+on("navSessions","click", function(){ stashDraft(); renderSessions(); show("sessions"); });
+on("navMore","click", function(){ openSheet("moreSheet"); });
+on("navNew","click", function(){
+  if(!db.clients.length){ openClientForm(null); return; }
+  if(db.clients.length === 1){ openEditor(db.clients[0].id, null); return; }
+  var box = document.getElementById("pickerList"); box.innerHTML = "";
+  db.clients.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }).forEach(function(c){
+    var b = document.createElement("button"); b.className = "menuitem"; b.textContent = c.name;
+    b.addEventListener("click", function(){ closeSheets(); openEditor(c.id, null); });
+    box.appendChild(b);
+  });
+  openSheet("pickerSheet");
+});
+on("pickerAdd","click", function(){ closeSheets(); openClientForm(null); });
+on("topAddClient","click", function(){ openClientForm(null); });
+on("emptyAddClient","click", function(){ openClientForm(null); });
+on("clientSearch","input", renderClients);
+on("scrim","click", closeSheets);
+on("mPhrases","click", function(){ closeSheets(); renderPhrases(); show("phrases"); });
+on("mSettings","click", function(){ closeSheets(); renderSettings(); show("settings"); });
+on("mPrivacy","click", function(){ closeSheets(); show("privacy"); });
+on("mAbout","click", function(){ closeSheets(); show("about"); });
+on("cfCancel","click", closeSheets);
+on("cfSave","click", function(){
+  var name = document.getElementById("cfName").value.trim();
+  if(!name){ toast("Client name is required"); return; }
+  var phone = document.getElementById("cfPhone").value.trim();
+  var email = document.getElementById("cfEmail").value.trim();
+  if(formClientId){ var c = clientById(formClientId); if(c){ c.name=name; c.phone=phone; c.email=email; } }
+  else db.clients.push({id: uid(), name: name, phone: phone, email: email, notes: "", createdAt: Date.now()});
+  saveDb(); closeSheets(); renderClients();
+  if(currentView === "client" && formClientId) openClient(formClientId); else show("clients");
+  toast("Client saved");
+});
+on("cdNotes","change", function(){ var c = clientById(currentClientId); if(c){ c.notes = this.value; saveDb(); } });
+on("cdNewNote","click", function(){ openEditor(currentClientId, null); });
+on("cdDupLast","click", function(){ var ss = sessionsFor(currentClientId); if(ss.length) openEditor(currentClientId, ss[0], true); });
+on("cdEdit","click", function(){ openClientForm(currentClientId); });
+on("cdDelete","click", function(){
+  var c = clientById(currentClientId); if(!c) return;
+  var n = sessionsFor(currentClientId).length;
+  confirmDlg("Delete client?", "Delete " + c.name + " and " + n + (n===1 ? " session note" : " session notes") + "? This cannot be undone.", "Delete client", function(){
+    db.clients = db.clients.filter(function(x){ return x.id !== currentClientId; });
+    db.sessions = db.sessions.filter(function(x){ return x.clientId !== currentClientId; });
+    saveDb(); renderClients(); show("clients"); toast("Client deleted");
+  });
+});
+on("edSave","click", function(){
+  var s = readEditor();
+  if(editingSessionId){ var i = db.sessions.findIndex(function(x){ return x.id === editingSessionId; });
+    if(i>=0) db.sessions[i] = s; else db.sessions.push(s); }
+  else db.sessions.push(s);
+  saveDb(); clearDraft(); toast("Note saved"); openNote(s.id);
+});
+on("edPreviewBtn","click", function(){
+  var card = document.getElementById("edPreviewCard");
+  if(card.classList.contains("hidden")){ document.getElementById("edPreview").textContent = composeNote(readEditor()); card.classList.remove("hidden"); }
+  else card.classList.add("hidden");
+});
+on("edDelete","click", function(){
+  confirmDlg("Delete note?", "Delete this session note? This cannot be undone.", "Delete note", function(){
+    db.sessions = db.sessions.filter(function(x){ return x.id !== editingSessionId; });
+    saveDb(); clearDraft(); if(currentClientId) openClient(currentClientId); else { renderSessions(); show("sessions"); }
+    toast("Note deleted");
+  });
+});
+on("noteShare","click", function(){
+  var s = sessionById(currentNoteId); if(!s) return;
+  var text = composeNote(s);
+  if(window.AndroidBridge && AndroidBridge.shareText){ AndroidBridge.shareText("SOAP note — " + fmtDate(s.when), text); }
+  else if(navigator.share){ navigator.share({title:"SOAP note", text:text}).catch(function(){}); }
+  else downloadTxt(noteFileName(s), text);
+});
+on("notePrint","click", function(){
+  if(window.AndroidBridge && AndroidBridge.printDoc){ AndroidBridge.printDoc(); }
+  else { window.print(); }
+});
+on("noteSaveTxt","click", function(){
+  var s = sessionById(currentNoteId); if(!s) return;
+  downloadTxt(noteFileName(s), composeNote(s));
+});
+on("noteEdit","click", function(){ var s = sessionById(currentNoteId); if(s) openEditor(s.clientId, s); });
+on("noteDup","click", function(){ var s = sessionById(currentNoteId); if(s) openEditor(s.clientId, s, true); });
+on("noteDelete","click", function(){
+  confirmDlg("Delete note?", "Delete this session note? This cannot be undone.", "Delete note", function(){
+    var s = sessionById(currentNoteId);
+    db.sessions = db.sessions.filter(function(x){ return x.id !== currentNoteId; });
+    saveDb(); if(s && clientById(s.clientId)) openClient(s.clientId); else { renderSessions(); show("sessions"); }
+    toast("Note deleted");
+  });
+});
+on("noteBack","click", function(){ var s = sessionById(currentNoteId);
+  if(s && clientById(s.clientId)) openClient(s.clientId); else { renderSessions(); show("sessions"); } });
+on("phraseAdd","click", function(){
+  var g = document.getElementById("phraseSection").value;
+  var t = document.getElementById("phraseText").value.trim();
+  if(!t){ toast("Type a phrase first"); return; }
+  db.custom[g] = db.custom[g] || [];
+  if(phrasesFor(g).indexOf(t) >= 0){ toast("That phrase already exists"); return; }
+  db.custom[g].push(t); saveDb(); document.getElementById("phraseText").value = "";
+  renderPhrases(); toast("Phrase added");
+});
+on("setTherapist","change", function(){ db.settings.therapist = this.value.trim(); saveDb(); });
+on("setPractice","change", function(){ db.settings.practice = this.value.trim(); saveDb(); });
+on("setMotion","click", function(){ db.settings.reduceMotion = !db.settings.reduceMotion; saveDb(); applyMotion(); });
+on("setErase","click", function(){
+  confirmDlg("Erase all app data?", "All clients, notes, custom phrases and settings will be permanently removed from this device.", "Erase everything", function(){
+    db = blankDb(); saveDb(); clearDraft(); renderClients(); show("clients"); toast("All data erased");
+  });
+});
+on("confirmYes","click", function(){ var cb = confirmCb; confirmCb = null; closeSheets(); if(cb) cb(); });
+on("confirmNo","click", function(){ confirmCb = null; closeSheets(); });
+
+/* ================= Init ================= */
+applyMotion();
+renderClients();
+show("clients");
+</script>
+</body>
+</html>

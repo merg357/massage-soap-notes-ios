@@ -1,0 +1,8 @@
+{
+  "appId": "com.mergifystudios.massagesoapnotes",
+  "appName": "Massage SOAP Notes",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
